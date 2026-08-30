@@ -43,6 +43,25 @@ and one server: another device's ETag is not yours to reuse.
   separate files because the Mac's also holds Sparkle's mach-lookup
   exceptions, which mean nothing on iOS.
 
+## What is in the entitlements files, and why
+
+Xcode's capabilities editor rewrites both entitlements files and strips every
+comment when it does, so the explanations live here instead.
+
+**macOS** (`Bulletin/macOS/Bulletin.entitlements`)
+
+| Key | Why |
+| --- | --- |
+| `icloud-services`, `icloud-container-identifiers` | Sync. `cloudKitDatabase: .automatic` takes its container from the first identifier, so this list and `BulletinModelContainer` have to agree. |
+| `app-sandbox` | Required for distribution, and the reason the rest of this table exists. |
+| `network.client` | Fetching feeds and article pages. |
+| `files.user-selected.read-write` | Importing and exporting OPML. |
+| `temporary-exception.mach-lookup.global-name` | Sparkle talks to its own installer over `-spks` and `-spki`. Without them a sandboxed app downloads an update and then fails to install it. |
+
+**iOS** (`Bulletin/iOS/Bulletin-iOS.entitlements`) carries only the two iCloud
+keys. iOS sandboxes every app and grants network access without an entitlement,
+and Sparkle does not exist there.
+
 ## Signing
 
 An iCloud entitlement needs a provisioning profile, which is what makes this

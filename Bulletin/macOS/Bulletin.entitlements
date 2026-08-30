@@ -2,14 +2,6 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<!--
-	  iCloud sync. `cloudKitDatabase: .automatic` on the synced store takes its
-	  container from the first identifier here, so this list and
-	  `BulletinModelContainer` have to agree.
-
-	  Xcode's capabilities editor rewrites this file and strips comments when it
-	  does. If these notes are gone, that is why.
-	-->
 	<key>com.apple.developer.icloud-container-identifiers</key>
 	<array>
 		<string>iCloud.pizza.martin.Bulletin</string>
@@ -20,19 +12,10 @@
 	</array>
 	<key>com.apple.security.app-sandbox</key>
 	<true/>
-
-	<!-- Importing and exporting OPML. -->
 	<key>com.apple.security.files.user-selected.read-write</key>
 	<true/>
-
-	<!-- Fetching feeds and article pages. -->
 	<key>com.apple.security.network.client</key>
 	<true/>
-
-	<!--
-	  Sparkle talks to its own installer over these two mach services. Without
-	  them a sandboxed app can download an update and then fail to install it.
-	-->
 	<key>com.apple.security.temporary-exception.mach-lookup.global-name</key>
 	<array>
 		<string>$(PRODUCT_BUNDLE_IDENTIFIER)-spks</string>
