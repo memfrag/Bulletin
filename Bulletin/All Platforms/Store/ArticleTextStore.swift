@@ -46,12 +46,19 @@ final class ArticleTextStore {
     // MARK: - Reading
 
     /// The cached body for an article and source, if there is one.
+    ///
+    /// A body from an older extractor generation counts as no body at all: it
+    /// is stale output, and re-fetching one page when the article is opened is
+    /// cheaper than leaving every already-read article rendering badly.
     func cachedBody(articleID: UUID, source: ArticleTextSource) -> ArticleBody? {
         let raw = source.rawValue
         let descriptor = FetchDescriptor<ArticleBody>(
             predicate: #Predicate { $0.articleID == articleID && $0.sourceRawValue == raw }
         )
-        return try? modelContext.fetch(descriptor).first
+        // Every match is considered, not just the first: a fetch has no defined
+        // order, so a superseded row must not be able to hide a current one.
+        let bodies = (try? modelContext.fetch(descriptor)) ?? []
+        return bodies.first { $0.extractorVersion >= ArticleBody.currentExtractorVersion }
     }
 
     /// Extracts an article's text, or returns what was extracted before.
@@ -145,6 +152,18 @@ final class ArticleTextStore {
     }
 
     private func store(_ extracted: ExtractedArticle, articleID: UUID, source: ArticleTextSource) {
+
+        // There is one body per article and source. Anything already here is
+        // output from an older extractor, and leaving it would accumulate a
+        // dead row for every article ever re-extracted.
+        let raw = source.rawValue
+        let existing = FetchDescriptor<ArticleBody>(
+            predicate: #Predicate<ArticleBody> { $0.articleID == articleID && $0.sourceRawValue == raw }
+        )
+        for body in (try? modelContext.fetch(existing)) ?? [] {
+            modelContext.delete(body)
+        }
+
         let body = ArticleBody(
             articleID: articleID,
             source: source,

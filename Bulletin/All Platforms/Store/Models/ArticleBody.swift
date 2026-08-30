@@ -36,12 +36,29 @@ final class ArticleBody {
 
     var extractedAt: Date = Date()
 
+    /// Which generation of the extractor produced this text.
+    ///
+    /// Bodies are derived and re-fetchable, so improving extraction should not
+    /// mean living with the old output forever on every article already read.
+    /// A body from an older generation is treated as absent and extracted
+    /// again the next time the article is opened.
+    ///
+    /// - 0: before the page's own title block was removed, so the reader
+    ///      showed the title and date twice — once from its own header and
+    ///      once from the page's.
+    /// - 1: the page's masthead is stripped.
+    var extractorVersion: Int = 0
+
+    /// The generation this build produces.
+    static let currentExtractorVersion = 1
+
     init(articleID: UUID, source: ArticleTextSource, contentHTML: String, plainText: String) {
         self.articleID = articleID
         self.sourceRawValue = source.rawValue
         self.contentHTML = contentHTML
         self.plainText = plainText
         self.extractedAt = Date()
+        self.extractorVersion = Self.currentExtractorVersion
     }
 
     var source: ArticleTextSource {

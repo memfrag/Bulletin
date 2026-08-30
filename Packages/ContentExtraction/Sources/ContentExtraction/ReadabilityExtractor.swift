@@ -4,6 +4,7 @@
 
 import Foundation
 import WebKit
+import SwiftSoup
 
 /// Finds the article using Mozilla's Readability, in a real browser.
 ///
@@ -101,19 +102,50 @@ public final class ReadabilityExtractor: ContentExtractor {
             throw ContentExtractionError.javaScriptFailed(message)
         }
 
-        let contentHTML = dictionary["content"] as? String ?? ""
-        let plainText = dictionary["textContent"] as? String ?? ""
+        let title = (dictionary["title"] as? String)?.trimmed.nilIfEmpty
+
+        // Readability leaves the page's own title block in place, so the same
+        // clean-up the heuristic extractor does applies here too.
+        let (contentHTML, plainText) = stripLeadingTitleBlock(
+            from: dictionary["content"] as? String ?? "",
+            fallbackPlainText: dictionary["textContent"] as? String ?? "",
+            title: title
+        )
 
         guard !plainText.trimmed.isEmpty else {
             throw ContentExtractionError.noArticleFound
         }
 
         return ExtractedArticle(
-            title: (dictionary["title"] as? String)?.trimmed.nilIfEmpty,
+            title: title,
             byline: (dictionary["byline"] as? String)?.trimmed.nilIfEmpty,
             contentHTML: contentHTML,
             plainText: plainText
         )
+    }
+
+    /// Removes the page's masthead from Readability's output.
+    ///
+    /// Readability hands back a string rather than a tree, so this reparses it.
+    /// If that fails for any reason the original is returned untouched: a
+    /// duplicated title is a blemish, and losing the article to fix it is not
+    /// a trade worth making.
+    private nonisolated func stripLeadingTitleBlock(
+        from html: String,
+        fallbackPlainText: String,
+        title: String?
+    ) -> (html: String, plainText: String) {
+        guard let document = try? SwiftSoup.parseBodyFragment(html),
+              let body = document.body() else {
+            return (html, fallbackPlainText)
+        }
+
+        LeadingTitleBlock.strip(from: body, title: title)
+
+        guard let cleaned = try? body.html(), let text = try? body.text() else {
+            return (html, fallbackPlainText)
+        }
+        return (cleaned, text)
     }
 }
 

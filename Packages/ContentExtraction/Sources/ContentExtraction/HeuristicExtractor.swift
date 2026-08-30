@@ -80,6 +80,11 @@ public struct HeuristicExtractor: ContentExtractor {
         }
 
         try? resolveRelativeURLs(in: candidate, baseURL: baseURL)
+
+        // The reader draws its own title, byline and date, so the page's copy
+        // of all three has to go or the article is read under two of each.
+        LeadingTitleBlock.strip(from: candidate, title: title)
+
         try? removeEmptyElements(in: candidate)
 
         let contentHTML = (try? candidate.html()) ?? ""
