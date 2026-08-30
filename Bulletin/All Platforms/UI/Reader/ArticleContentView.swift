@@ -67,7 +67,7 @@ struct ArticleContentView: View {
     }
 
     private func document(body: String, notice: String?) -> some View {
-        ArticleWebView(
+        ReaderWebPage(
             html: ReaderDocument.html(
                 for: article,
                 body: body,
@@ -88,5 +88,39 @@ struct ArticleContentView: View {
             }
         )
         .background(PaneBackground())
+    }
+}
+
+// MARK: - Web Page
+
+/// The reader's document, with a spinner until the web view has drawn it.
+///
+/// The extraction spinner stops as soon as the HTML exists, but the HTML is not
+/// what the reader sees — WebKit still has to render it, and the very first web
+/// view in a process waits on a content process being launched. On a cold start
+/// that gap is over a second of blank pane, after the one indicator that said
+/// anything was happening has already gone.
+private struct ReaderWebPage: View {
+
+    let html: String
+    let baseURL: URL?
+    let onNavigate: (URL) -> Void
+
+    @State private var hasDrawn = false
+
+    var body: some View {
+        ArticleWebView(html: html, baseURL: baseURL, onNavigate: onNavigate) {
+            hasDrawn = true
+        }
+        // Only the first draw is covered. Re-rendering for a font size change
+        // reloads the document too, and flashing a spinner over text somebody
+        // is in the middle of reading would be worse than the wait it hides.
+        .opacity(hasDrawn ? 1 : 0)
+        .overlay {
+            if !hasDrawn {
+                ProgressView()
+            }
+        }
+        .animation(.easeOut(duration: 0.15), value: hasDrawn)
     }
 }

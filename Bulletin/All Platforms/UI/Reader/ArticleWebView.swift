@@ -21,6 +21,9 @@ struct ArticleWebView {
     let baseURL: URL?
     let onNavigate: (URL) -> Void
 
+    /// Called when the web view has actually drawn something.
+    let onDrawn: () -> Void
+
     fileprivate func makeWebView(coordinator: Coordinator) -> WKWebView {
         let configuration = WKWebViewConfiguration()
         configuration.defaultWebpagePreferences.allowsContentJavaScript = false
@@ -53,7 +56,7 @@ struct ArticleWebView {
     }
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(onNavigate: onNavigate)
+        Coordinator(onNavigate: onNavigate, onDrawn: onDrawn)
     }
 
     final class Coordinator: NSObject, WKNavigationDelegate {
@@ -61,8 +64,35 @@ struct ArticleWebView {
         var onNavigate: (URL) -> Void
         var loadedHTML: String?
 
-        init(onNavigate: @escaping (URL) -> Void) {
+        private let onDrawn: () -> Void
+
+        init(onNavigate: @escaping (URL) -> Void, onDrawn: @escaping () -> Void) {
             self.onNavigate = onNavigate
+            self.onDrawn = onDrawn
+        }
+
+        func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+            onDrawn()
+        }
+
+        /// A failed load still has to stop the spinner.
+        ///
+        /// The document is local HTML, so this is close to impossible — but a
+        /// spinner that can spin forever is worth one line to prevent.
+        func webView(
+            _ webView: WKWebView,
+            didFail navigation: WKNavigation!,
+            withError error: any Error
+        ) {
+            onDrawn()
+        }
+
+        func webView(
+            _ webView: WKWebView,
+            didFailProvisionalNavigation navigation: WKNavigation!,
+            withError error: any Error
+        ) {
+            onDrawn()
         }
 
         /// Decides what to do with a navigation.
