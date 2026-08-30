@@ -3,11 +3,17 @@
 <plist version="1.0">
 <dict>
 	<!--
-	  Deliberately empty. iOS sandboxes every app and grants network access
-	  without an entitlement, so nothing here is needed yet. The file exists so
-	  that iCloud, when it is turned on, has somewhere to go that is not the
-	  Mac's entitlements — those carry Sparkle's mach-lookup exceptions, which
-	  make no sense on iOS.
+	  iOS sandboxes every app and grants network access without an entitlement,
+	  so iCloud is all this file needs. The Mac's entitlements additionally
+	  carry Sparkle's mach-lookup exceptions, which mean nothing here.
 	-->
+	<key>com.apple.developer.icloud-services</key>
+	<array>
+		<string>CloudKit</string>
+	</array>
+	<key>com.apple.developer.icloud-container-identifiers</key>
+	<array>
+		<string>iCloud.pizza.martin.Bulletin</string>
+	</array>
 </dict>
 </plist>

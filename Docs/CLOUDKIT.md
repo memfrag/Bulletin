@@ -1,77 +1,102 @@
-# Turning sync on
+# iCloud sync
 
-Everything in the app is ready for CloudKit. What is left needs an Apple
-Developer account, which is why it is written down rather than done.
+Sync is **on by default on every platform**. This describes what syncs, what
+does not, and what to check when it misbehaves.
 
-## What is already true
+## What syncs
 
-- **The schema is legal.** Every synced property is optional or defaulted, no
-  uniqueness constraints, every relationship optional. `CloudKitSchemaTests`
-  walks the real schema and fails the build if any of that stops being true, so
-  switching mirroring on is a flag rather than a migration.
-- **The split is right.** `BulletinModelContainer` puts feeds, folders, tags,
-  streams, article metadata and status in the synced store, and article bodies
-  and fetch bookkeeping in a `cloudKitDatabase: .none` store. Tests assert the
-  two are disjoint and that `ArticleBody` is never in the synced set.
-- **Dedup does not depend on the database.** CloudKit has no uniqueness
-  constraint, so `(feed, guid)` dedup is enforced in `FeedStore` and tested.
+The `Synced` store configuration, mirrored automatically by SwiftData:
 
-## The four steps
+- Feeds and folders — the whole subscription tree
+- Tags and streams
+- Article metadata: title, author, dates, links, summary
+- `ArticleStatus`: read, bookmarked, notes, tags
 
-1. **Register a container.** On the developer portal, create a CloudKit
-   container named `iCloud.pizza.martin.Bulletin`. If you use a different name,
-   use that name in step 2 instead.
+Subscribe on the Mac and the feed appears on the iPad, with its article
+metadata, without the iPad ever having polled the publisher.
 
-   The container must belong to team `CQXRBQKG85`, which is what Release builds
-   are already signed with.
+## What deliberately does not
 
-2. **Add the two keys to the entitlements file.** `Bulletin/macOS/Bulletin.entitlements`
-   is already written and already wired into both build configurations. Add:
+The `Local` store configuration, opened with `cloudKitDatabase: .none`:
 
-   ```xml
-   <key>com.apple.developer.icloud-services</key>
-   <array><string>CloudKit</string></array>
-   <key>com.apple.developer.icloud-container-identifiers</key>
-   <array><string>iCloud.pizza.martin.Bulletin</string></array>
-   ```
+- `ArticleBody` — the extracted text of an article
+- `FeedFetchState` — conditional GET validators and backoff bookkeeping
 
-   > This is the step that has to wait for step 1. An iCloud entitlement with no
-   > registered container and no matching provisioning profile is rejected at
-   > load, and the app will not launch — including the Debug build, which signs
-   > ad-hoc precisely so it needs no profile.
+Bodies are large and re-derivable from the web, and syncing them would turn
+iCloud into a content mirror. A second device lists the article from its
+metadata and extracts the text itself when you open it. `CloudKitSchemaTests`
+fails the build if `ArticleBody` ever ends up in the synced set.
 
-3. **Give Debug a profile too, or stop signing it ad-hoc.** Debug currently uses
-   `CODE_SIGN_IDENTITY = "-"`, which cannot carry an iCloud entitlement. Switch
-   Debug to `Apple Development` with `CODE_SIGN_STYLE = Automatic` so Xcode
-   provisions it.
+Fetch state stays local because it describes a conversation between one device
+and one server: another device's ETag is not yours to reuse.
 
-4. **Flip the flag.** In `BulletinModelContainer`, set
-   `isCloudKitMirroringEnabled = true`.
+## How it is wired
 
-## Then check it actually works
+- `BulletinModelContainer.isCloudKitMirroringEnabled` is the switch. In-memory
+  containers ignore it — tests run without the app's entitlements, and asking
+  for CloudKit there only produces setup failures in the log.
+- The container is `iCloud.pizza.martin.Bulletin`, named in both entitlements
+  files. `cloudKitDatabase: .automatic` takes the first identifier from the
+  entitlement, so those two have to agree.
+- Both `Bulletin/macOS/Bulletin.entitlements` and
+  `Bulletin/iOS/Bulletin-iOS.entitlements` carry the iCloud keys. They are
+  separate files because the Mac's also holds Sparkle's mach-lookup
+  exceptions, which mean nothing on iOS.
 
-Two Macs on one iCloud account:
+## Signing
 
-- Star an article on A; it becomes starred on B.
-- Subscribe to a feed on A; the feed **and its article metadata** appear on B
-  without B ever having polled it.
-- Open an article on B that only A has read the text of. B should extract it
+An iCloud entitlement needs a provisioning profile, which is what makes this
+more than a flag:
+
+- **Every configuration signs automatically**, including Mac Debug, which used
+  to sign ad-hoc (`CODE_SIGN_IDENTITY = "-"`). An ad-hoc signature carries no
+  profile, so the app would not launch at all.
+- **Mac Release no longer pins `Developer ID Application`.** Under automatic
+  signing the identity is not ours to choose: the archive is signed for
+  development and `-exportArchive` re-signs it for Developer ID, which is what
+  `scripts/ExportOptions.plist` asks for with `method: developer-id`.
+- Both release scripts pass `-allowProvisioningUpdates` so Xcode can create and
+  renew those profiles.
+
+## The schema is CloudKit-legal, and stays that way
+
+Every synced property is optional or defaulted, there are no uniqueness
+constraints, and every relationship is optional. `CloudKitSchemaTests` walks the
+real schema and fails the build if that stops being true. Dedup does not lean on
+the database either — CloudKit has no uniqueness constraint, so `(feed, guid)`
+dedup is enforced in `FeedStore` and tested there.
+
+## Before shipping a release build
+
+The first sync populates the CloudKit **development** schema from the model.
+Deploy it to production from the CloudKit console, or the first release build
+talks to an empty production database.
+
+## Checking it works
+
+Two devices on one iCloud account:
+
+- Bookmark an article on A; it becomes bookmarked on B.
+- Subscribe on A; the feed **and its article metadata** appear on B without B
+  polling anything.
+- Open an article on B whose text only A has fetched. B should extract it
   itself — **bodies must not cross**. If B shows the text instantly, something
   is syncing that should not be.
-- Read a dozen articles quickly on A. B should catch up; it does not need to
-  match keystroke for keystroke.
 
-The first sync populates the CloudKit schema from the model. Deploy the schema
-to production from the CloudKit console before shipping, or the first release
-build will talk to an empty production database.
+Locally, the store itself will tell you whether mirroring ever started:
 
-## What conflict resolution does
+```
+sqlite3 ~/Library/Containers/pizza.martin.Bulletin/Data/Library/Application\ Support/Synced.store \
+  "SELECT ZCKRECORDZONENAME FROM ANSCKRECORDZONEMETADATA;"
+```
 
-Automatic mirroring is last-writer-wins per record. For this app that is the
-right behaviour and needs no code: the conflicting field is almost always
-`isRead`, two devices disagreeing about it is not interesting, and the newer
-answer is the one the user acted on most recently.
+A row for `com.apple.coredata.cloudkit.zone` means setup reached the server and
+succeeded. No `ANSCK*` tables at all means mirroring never started.
 
-Nothing here merges: articles are immutable after ingest, and status records are
-per-article, so two devices editing the *same* field of the *same* record is the
-only conflict there is.
+## Conflicts
+
+Last-writer-wins per record, which needs no code. The conflicting field is
+almost always `isRead`; two devices disagreeing about it is not interesting, and
+the newer answer is the one the user acted on most recently. Nothing merges:
+articles are immutable after ingest and status records are per-article, so two
+devices editing the same field of the same record is the only conflict there is.

@@ -39,11 +39,18 @@ enum BulletinModelContainer {
         FeedFetchState.self
     ]
 
-    /// Whether the synced store actually mirrors to CloudKit yet.
+    /// Whether the synced store mirrors to CloudKit.
     ///
-    /// - Note: Off until the sync phase. The schema is already CloudKit-legal,
-    ///   so switching this on is not a migration.
-    static let isCloudKitMirroringEnabled = false
+    /// On by default, on every platform. The schema was written to CloudKit's
+    /// constraints from the first commit — every property optional or
+    /// defaulted, no uniqueness — and `CloudKitSchemaTests` fails the build if
+    /// that stops being true, so this is a flag rather than a migration.
+    ///
+    /// - Note: The app will not launch if the entitlements name a container
+    ///   that does not exist, so this travels with the entitlement keys in
+    ///   `Bulletin/macOS/Bulletin.entitlements` and
+    ///   `Bulletin/iOS/Bulletin-iOS.entitlements`.
+    static let isCloudKitMirroringEnabled = true
 
     static func make(inMemory: Bool = false) throws -> ModelContainer {
 
@@ -53,11 +60,16 @@ enum BulletinModelContainer {
 
         let schema = Schema(syncedModels + localModels)
 
+        // An in-memory store has nothing to mirror and no container to mirror
+        // into: tests run without the app's entitlements, so asking for
+        // CloudKit there only produces setup failures in the log.
+        let mirrors = isCloudKitMirroringEnabled && !inMemory
+
         let synced = ModelConfiguration(
             "Synced",
             schema: Schema(syncedModels),
             isStoredInMemoryOnly: inMemory,
-            cloudKitDatabase: isCloudKitMirroringEnabled ? .automatic : .none
+            cloudKitDatabase: mirrors ? .automatic : .none
         )
 
         let local = ModelConfiguration(

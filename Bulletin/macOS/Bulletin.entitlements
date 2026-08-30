@@ -27,12 +27,17 @@
 	</array>
 
 	<!--
-	  iCloud sync is not on yet. Adding the two keys below without a registered
-	  container and a matching provisioning profile makes the app fail to
-	  launch, so they live in Docs/CLOUDKIT.md until that is set up:
-
-	    com.apple.developer.icloud-services
-	    com.apple.developer.icloud-container-identifiers
+	  iCloud sync. `cloudKitDatabase: .automatic` on the synced store derives
+	  its container from the first identifier here, so this list and
+	  `BulletinModelContainer` have to agree.
 	-->
+	<key>com.apple.developer.icloud-services</key>
+	<array>
+		<string>CloudKit</string>
+	</array>
+	<key>com.apple.developer.icloud-container-identifiers</key>
+	<array>
+		<string>iCloud.pizza.martin.Bulletin</string>
+	</array>
 </dict>
 </plist>
