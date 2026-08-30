@@ -2,6 +2,9 @@
 //  Copyright © 2026 Martin Johannesson. All rights reserved.
 //
 
+// Compiled only into the Mac app. The shared code lives in "All Platforms".
+#if os(macOS)
+
 import SwiftUI
 
 struct HelpCommands: Commands {
@@ -18,3 +21,5 @@ struct HelpCommands: Commands {
         }
     }
 }
+
+#endif // os(macOS)

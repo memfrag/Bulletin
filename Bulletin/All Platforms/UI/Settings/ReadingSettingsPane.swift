@@ -9,7 +9,7 @@ import SwiftUI
 /// One reader design rather than a set of themes, with the few controls that
 /// genuinely change whether text is comfortable to read: how big it is, how
 /// wide the column runs, and whether it is set in a serif.
-struct ReadingSettingsTab: View {
+struct ReadingSettingsPane: View {
 
     @Environment(AppSettings.self) private var settings
 
@@ -19,7 +19,7 @@ struct ReadingSettingsTab: View {
         Form {
             Section {
                 Slider(value: $settings.readerFontSize, in: 13...24, step: 1) {
-                    Text("Text size:", comment: "Settings label")
+                    settingsLabel("Text size", comment: "Settings label")
                 } minimumValueLabel: {
                     Text(verbatim: "A").font(.caption)
                 } maximumValueLabel: {
@@ -27,7 +27,7 @@ struct ReadingSettingsTab: View {
                 }
 
                 Slider(value: $settings.readerLineWidth, in: 480...1000, step: 20) {
-                    Text("Column width:", comment: "Settings label")
+                    settingsLabel("Column width", comment: "Settings label")
                 }
 
                 Text("A narrower column is easier to read; around 70 characters a line is the usual advice.",
@@ -81,7 +81,7 @@ private struct ReaderSamplePreview: View {
 // Previews use the mock environment, which only exists in DEBUG builds.
 #if DEBUG
 #Preview {
-    ReadingSettingsTab()
+    ReadingSettingsPane()
         .previewEnvironment()
 }
 #endif

@@ -62,7 +62,14 @@ final class SubscriptionInbox {
 
 // MARK: - Services
 
+#if os(macOS)
+import AppKit
+
 /// The object AppKit sends Services menu messages to.
+///
+/// macOS only: iOS has no Services menu. There, the same job — subscribing to
+/// something you found in Safari — is done by the `bulletin://` URL scheme,
+/// which `SubscriptionInbox.handle(_:)` above already understands.
 ///
 /// - Note: The selector name must match `NSMessage` in `Info.plist`.
 final class SubscriptionServiceProvider: NSObject {
@@ -89,3 +96,4 @@ final class SubscriptionServiceProvider: NSObject {
         }
     }
 }
+#endif

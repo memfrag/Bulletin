@@ -4,6 +4,9 @@
 
 import SwiftUI
 import KeyValueStore
+#if !os(macOS)
+import SystemKit
+#endif
 
 @Observable final class EngineeringMode {
     

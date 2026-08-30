@@ -80,7 +80,9 @@ struct StreamEditorSheet: View {
         // A sheet is clipped to its window, so this has to fit inside the
         // smallest window the app allows. At 520 the Save button fell off the
         // bottom edge and the sheet could not be dismissed except by Escape.
+        #if os(macOS)
         .frame(width: 540, height: 400)
+        #endif
         .onAppear(perform: load)
         .onChange(of: group) { _, newGroup in
             guard !isSyncing else { return }

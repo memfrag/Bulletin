@@ -70,7 +70,9 @@ struct SubscribeSheet: View {
             }
         }
         .padding(20)
+        #if os(macOS)
         .frame(width: 460, height: 340)
+        #endif
         .onAppear {
             // A URL that arrived from Safari or a bulletin:// link starts the
             // search straight away — the user already said what they wanted.
@@ -115,7 +117,14 @@ struct SubscribeSheet: View {
                     }
                 }
             }
+            #if os(macOS)
+            // A framed list, so the choices read as one control inside the
+            // sheet. iOS has no bordered style and its inset list already
+            // looks right against a sheet's background.
             .listStyle(.bordered)
+            #else
+            .listStyle(.inset)
+            #endif
 
         case .nothingFound:
             ContentUnavailableView {

@@ -47,12 +47,12 @@ struct EngineeringModeSheetViewModifier: ViewModifier {
                 }
                 .environment(engineeringMode)
             }
-            #if os(iOS)
-            .onShake {
-                if engineeringMode.isEnabled, !isPresented {
-                    isPresented = true
-                }
-            }
-            #endif
+            // The boilerplate opened this with a shake on iOS, via an
+            // `onShake` modifier that exists in no package here — the iOS path
+            // had simply never been compiled. Detecting a shake means owning
+            // the first responder, which would take focus away from every text
+            // field in the app, and this sheet is currently presented by
+            // nothing on either platform. So there is no iOS trigger until
+            // something needs one.
     }
 }

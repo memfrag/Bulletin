@@ -34,7 +34,12 @@ struct SidebarFooter: View {
             } label: {
                 Image(systemName: "plus")
             }
+            #if os(macOS)
+            // The Mac wants a bare glyph in a footer bar; iOS's default menu
+            // button already looks right and .borderlessButton does not exist
+            // there.
             .menuStyle(.borderlessButton)
+            #endif
             .menuIndicator(.hidden)
             .fixedSize()
             .help(Text("Add a feed or folder", comment: "Add button help"))
@@ -69,7 +74,11 @@ struct SidebarFooter: View {
             } label: {
                 Image(systemName: "arrow.clockwise")
             }
+            #if os(macOS)
             .buttonStyle(.accessoryBar)
+            #else
+            .buttonStyle(.borderless)
+            #endif
             .disabled(library.isRefreshing)
             .help(Text("Refresh all feeds", comment: "Refresh button help"))
         }

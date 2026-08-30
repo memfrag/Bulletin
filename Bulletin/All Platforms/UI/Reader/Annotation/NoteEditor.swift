@@ -29,7 +29,9 @@ struct NoteEditor: View {
                 .padding(6)
                 .background(.quaternary.opacity(0.4))
                 .clipShape(RoundedRectangle(cornerRadius: 6))
+                #if os(macOS)
                 .frame(width: 320, height: 140)
+                #endif
 
             HStack {
                 if article.status?.note != nil {

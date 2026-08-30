@@ -2,6 +2,9 @@
 //  Copyright © 2026 Martin Johannesson. All rights reserved.
 //
 
+// Compiled only into the Mac app. The shared code lives in "All Platforms".
+#if os(macOS)
+
 import SwiftUI
 import SwiftUIToolbox
 import Sparkle
@@ -87,3 +90,5 @@ private struct MainWindowContent: View {
             }
     }
 }
+
+#endif // os(macOS)

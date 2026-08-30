@@ -47,6 +47,10 @@ enum BulletinModelContainer {
 
     static func make(inMemory: Bool = false) throws -> ModelContainer {
 
+        if !inMemory {
+            try makeStoreDirectory()
+        }
+
         let schema = Schema(syncedModels + localModels)
 
         let synced = ModelConfiguration(
@@ -64,5 +68,21 @@ enum BulletinModelContainer {
         )
 
         return try ModelContainer(for: schema, configurations: synced, local)
+    }
+
+    /// Makes sure the directory the two stores live in exists.
+    ///
+    /// A named `ModelConfiguration` puts its store in Application Support and
+    /// does not create that directory. On the Mac it is always there; in a
+    /// fresh iOS container it is not, and both stores fail to open with a
+    /// `file-write-create denied` that reads like a sandbox problem and is in
+    /// fact a missing folder.
+    private static func makeStoreDirectory() throws {
+        _ = try FileManager.default.url(
+            for: .applicationSupportDirectory,
+            in: .userDomainMask,
+            appropriateFor: nil,
+            create: true
+        )
     }
 }

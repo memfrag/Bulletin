@@ -38,7 +38,14 @@ struct QueryRowEditor: View {
             Toggle(isOn: $row.isNegated) {
                 Text("Not", comment: "Negates a single condition")
             }
+            #if os(macOS)
             .toggleStyle(.checkbox)
+            #else
+            // iOS has no checkbox. A switch beside three other controls in one
+            // row would dominate it; a bordered toggle button is the same size
+            // as its neighbours and reads as on or off just as plainly.
+            .toggleStyle(.button)
+            #endif
 
             Picker(selection: kindBinding) {
                 Text("State", comment: "Condition kind: article state").tag(Kind.flag)

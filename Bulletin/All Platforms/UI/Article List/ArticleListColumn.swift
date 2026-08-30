@@ -24,7 +24,11 @@ struct ArticleListColumn: View {
         )
         .id(item)
         .navigationTitle(title)
+        #if os(macOS)
+        // The Mac window title bar has a second line; iOS has nowhere to put
+        // this, and the same text already appears in the sidebar footer.
         .navigationSubtitle(subtitle)
+        #endif
     }
 
     private var title: String {

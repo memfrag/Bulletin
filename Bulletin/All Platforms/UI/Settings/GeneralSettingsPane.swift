@@ -4,7 +4,7 @@
 
 import SwiftUI
 
-struct GeneralSettingsTab: View {
+struct GeneralSettingsPane: View {
 
     @Environment(AppSettings.self) private var settings
 
@@ -17,7 +17,7 @@ struct GeneralSettingsTab: View {
                 Text("Light", comment: "Light appearance").tag(AppColorScheme.light)
                 Text("Dark", comment: "Dark appearance").tag(AppColorScheme.dark)
             } label: {
-                Text("Appearance:", comment: "Settings label")
+                settingsLabel("Appearance", comment: "Settings label")
             }
             .pickerStyle(.segmented)
 
@@ -31,7 +31,7 @@ struct GeneralSettingsTab: View {
                     Text("Never", comment: "Refresh-on-activation option")
                         .tag(AppSettings.neverRefreshOnActivation)
                 } label: {
-                    Text("Refresh when returning to Bulletin:", comment: "Settings label")
+                    settingsLabel("Refresh when returning to Bulletin", comment: "Settings label")
                 }
 
                 Text("Bulletin never polls in the background. Feeds are fetched when you come back to the app after this long, and whenever you ask with \u{2318}R.",
@@ -48,7 +48,7 @@ struct GeneralSettingsTab: View {
                     Text("90 days", comment: "Retention option").tag(90)
                     Text("Forever", comment: "Retention option").tag(0)
                 } label: {
-                    Text("Keep article text for:", comment: "Settings label")
+                    settingsLabel("Keep article text for", comment: "Settings label")
                 }
 
                 Text("Article titles, dates and links are always kept, so search and streams stay complete. Only the downloaded text is removed, and it is fetched again if you reopen the article.",
@@ -65,7 +65,7 @@ struct GeneralSettingsTab: View {
 // Previews use the mock environment, which only exists in DEBUG builds.
 #if DEBUG
 #Preview {
-    GeneralSettingsTab()
+    GeneralSettingsPane()
         .previewEnvironment()
 }
 #endif

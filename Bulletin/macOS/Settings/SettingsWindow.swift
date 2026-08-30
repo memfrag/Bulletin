@@ -2,6 +2,9 @@
 //  Copyright © 2026 Martin Johannesson. All rights reserved.
 //
 
+// Compiled only into the Mac app. The shared code lives in "All Platforms".
+#if os(macOS)
+
 import SwiftUI
 
 /// Show settings window by using a SettingsLink SwiftUI view.
@@ -22,13 +25,13 @@ struct SettingsWindow: Scene {
     
     @ViewBuilder var tabs: some View {
         TabView {
-            GeneralSettingsTab()
+            GeneralSettingsPane()
                 .tabItem {
                     Label("General", systemImage: "gear")
                 }
                 .tag(Tabs.general)
 
-            ReadingSettingsTab()
+            ReadingSettingsPane()
                 .tabItem {
                     Label("Reading", systemImage: "text.alignleft")
                 }
@@ -45,3 +48,5 @@ struct SettingsWindow: Scene {
         .frame(width: 620, height: 440)
     }    
 }
+
+#endif // os(macOS)

@@ -242,7 +242,16 @@ final class Library {
     }
 
     func importOPML(at fileURL: URL) throws -> FeedStore.OPMLImportResult {
-        try store.importOPML(try Data(contentsOf: fileURL))
+        // A URL handed over by the file importer is security-scoped. On iOS,
+        // reading one without claiming that scope fails outright for anything
+        // outside the app's own container — which is every OPML file anyone
+        // will ever import. macOS is more forgiving because powerbox widens
+        // the sandbox for the process, but claiming it is correct there too.
+        let isScoped = fileURL.startAccessingSecurityScopedResource()
+        defer {
+            if isScoped { fileURL.stopAccessingSecurityScopedResource() }
+        }
+        return try store.importOPML(try Data(contentsOf: fileURL))
     }
 
     func exportOPML() throws -> String {

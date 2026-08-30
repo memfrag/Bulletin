@@ -56,7 +56,11 @@ struct TagEditor: View {
                             Toggle(isOn: binding(for: tag)) {
                                 Text(tag.name)
                             }
+                            #if os(macOS)
                             .toggleStyle(.checkbox)
+                            #else
+                            .toggleStyle(.checkmarkRow)
+                            #endif
                         }
                     }
                 }
@@ -64,7 +68,9 @@ struct TagEditor: View {
             }
         }
         .padding(14)
+        #if os(macOS)
         .frame(width: 260)
+        #endif
     }
 
     private func binding(for tag: Tag) -> Binding<Bool> {
@@ -79,3 +85,39 @@ struct TagEditor: View {
         newTagName = ""
     }
 }
+
+#if os(iOS)
+
+// MARK: - Checkmark Row
+
+/// A selectable row: the name, and a checkmark when it is on.
+///
+/// The shape iOS uses everywhere for picking several things out of a list, and
+/// the nearest honest equivalent to the Mac's checkbox. A switch per tag would
+/// turn a list of twenty tags into a wall of sliders.
+private struct CheckmarkRowToggleStyle: ToggleStyle {
+
+    func makeBody(configuration: Configuration) -> some View {
+        Button {
+            configuration.isOn.toggle()
+        } label: {
+            HStack {
+                configuration.label
+                    .foregroundStyle(.primary)
+                Spacer(minLength: 8)
+                Image(systemName: "checkmark")
+                    .foregroundStyle(Color.accentColor)
+                    .opacity(configuration.isOn ? 1 : 0)
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(configuration.isOn ? .isSelected : [])
+    }
+}
+
+extension ToggleStyle where Self == CheckmarkRowToggleStyle {
+    fileprivate static var checkmarkRow: CheckmarkRowToggleStyle { CheckmarkRowToggleStyle() }
+}
+
+#endif

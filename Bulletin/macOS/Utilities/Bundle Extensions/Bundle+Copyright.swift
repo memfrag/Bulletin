@@ -2,6 +2,9 @@
 //  Copyright © 2026 Martin Johannesson. All rights reserved.
 //
 
+// Compiled only into the Mac app. The shared code lives in "All Platforms".
+#if os(macOS)
+
 import Foundation
 
 extension Bundle {
@@ -13,3 +16,5 @@ extension Bundle {
         return string(for: "NSHumanReadableCopyright")
     }
 }
+
+#endif // os(macOS)

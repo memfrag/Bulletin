@@ -11,15 +11,7 @@ struct FeedHealthView: View {
 
     @Query(sort: \Feed.title) private var feeds: [Feed]
 
-    /// Failing feeds first, then stale-by-silence, then the healthy ones.
-    private var ordered: [Feed] {
-        feeds.sorted { lhs, rhs in
-            if lhs.consecutiveFailureCount != rhs.consecutiveFailureCount {
-                return lhs.consecutiveFailureCount > rhs.consecutiveFailureCount
-            }
-            return lhs.displayTitle.localizedStandardCompare(rhs.displayTitle) == .orderedAscending
-        }
-    }
+    private var ordered: [Feed] { feeds.sortedByHealth }
 
     var body: some View {
         Group {
@@ -33,7 +25,7 @@ struct FeedHealthView: View {
                 Table(ordered) {
                     TableColumn(Text("Feed", comment: "Feed health column")) { feed in
                         HStack(spacing: 6) {
-                            statusIcon(for: feed)
+                            FeedHealthIcon(feed: feed)
                             Text(feed.displayTitle)
                                 .lineLimit(1)
                         }
@@ -70,8 +62,16 @@ struct FeedHealthView: View {
         }
     }
 
-    @ViewBuilder
-    private func statusIcon(for feed: Feed) -> some View {
+}
+
+// MARK: - Status
+
+/// One glyph saying how a feed is doing.
+struct FeedHealthIcon: View {
+
+    let feed: Feed
+
+    var body: some View {
         if feed.isStale {
             // Past the threshold, this is a problem worth acting on.
             Image(systemName: "exclamationmark.triangle.fill")
@@ -86,6 +86,24 @@ struct FeedHealthView: View {
             Image(systemName: "checkmark.circle")
                 .foregroundStyle(.green)
                 .help(Text("Healthy", comment: "Feed status"))
+        }
+    }
+}
+
+// MARK: - Ordering
+
+extension Array where Element == Feed {
+
+    /// Failing feeds first, then stale-by-silence, then the healthy ones.
+    ///
+    /// The point of a health view is the broken ones, so they are never below
+    /// the fold behind two hundred feeds that are fine.
+    var sortedByHealth: [Feed] {
+        sorted { lhs, rhs in
+            if lhs.consecutiveFailureCount != rhs.consecutiveFailureCount {
+                return lhs.consecutiveFailureCount > rhs.consecutiveFailureCount
+            }
+            return lhs.displayTitle.localizedStandardCompare(rhs.displayTitle) == .orderedAscending
         }
     }
 }

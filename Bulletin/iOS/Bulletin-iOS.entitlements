@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!--
+	  Deliberately empty. iOS sandboxes every app and grants network access
+	  without an entitlement, so nothing here is needed yet. The file exists so
+	  that iCloud, when it is turned on, has somewhere to go that is not the
+	  Mac's entitlements — those carry Sparkle's mach-lookup exceptions, which
+	  make no sense on iOS.
+	-->
+</dict>
+</plist>

@@ -2,6 +2,9 @@
 //  Copyright © 2026 Martin Johannesson. All rights reserved.
 //
 
+// Compiled only into the Mac app. The shared code lives in "All Platforms".
+#if os(macOS)
+
 import SwiftUI
 
 /// Which feeds are working, and what the broken ones said.
@@ -33,3 +36,5 @@ struct FeedHealthSettingsTab: View {
         .previewEnvironment()
 }
 #endif
+
+#endif // os(macOS)

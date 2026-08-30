@@ -7,6 +7,7 @@ import SwiftData
 import SwiftUIToolbox
 
 /// The three-column shell: streams, articles, reader.
+
 ///
 /// The article list stays visible while reading so that moving down a stream
 /// with the keyboard never loses your place.
@@ -30,6 +31,23 @@ struct Sidebar: View {
     /// prefers a name the user has given the feed.
     @Query(filter: #Predicate<Feed> { $0.folder == nil })
     private var rootFeeds: [Feed]
+
+    /// Where the search field sits.
+    ///
+    /// `.sidebar` puts it in the sidebar's own header on the Mac. iOS has no
+    /// such placement, and `.automatic` gives the pull-down-to-search field
+    /// that iOS users already expect at the top of a list.
+    private var searchFieldPlacement: SearchFieldPlacement {
+        #if os(macOS)
+        .sidebar
+        #else
+        .automatic
+        #endif
+    }
+
+    #if os(iOS)
+    @State private var isPresentingSettings = false
+    #endif
 
     private var deletionTitle: String {
         guard let feed = library.feedPendingDeletion else { return "" }
@@ -88,12 +106,26 @@ struct Sidebar: View {
             }
             .listStyle(.sidebar)
             .frame(minWidth: 200, idealWidth: 240, maxWidth: .infinity)
+            #if os(iOS)
+            // iOS has no menu bar, so the sidebar carries what the Mac keeps in
+            // the File and Articles menus.
+            .navigationTitle(Text(verbatim: "Bulletin"))
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    SidebarToolbarMenu(isPresentingSettings: $isPresentingSettings)
+                }
+            }
+            .refreshable {
+                // Asking explicitly overrides a failing feed's backoff window.
+                await library.refreshAll(force: true)
+            }
+            #endif
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 SidebarFooter()
             }
             .searchable(
                 text: $library.searchText,
-                placement: .sidebar,
+                placement: searchFieldPlacement,
                 prompt: Text("Search articles", comment: "Search field prompt")
             )
         } content: {
@@ -102,6 +134,11 @@ struct Sidebar: View {
         } detail: {
             ReaderColumn(articleID: library.selectedArticleID)
         }
+        #if os(iOS)
+        .sheet(isPresented: $isPresentingSettings) {
+            SettingsScreen()
+        }
+        #endif
         .sheet(isPresented: $library.isPresentingSubscribeSheet) {
             SubscribeSheet()
         }

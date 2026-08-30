@@ -10,30 +10,45 @@ import WebKit
 /// Feed content is written by whoever runs the publisher, so it is treated as
 /// untrusted: no JavaScript, no navigation away from the loaded document, and
 /// every link handed to the browser instead.
-struct ArticleWebView: NSViewRepresentable {
+///
+/// `NSViewRepresentable` and `UIViewRepresentable` have the same shape but no
+/// common protocol, so the conformance is the only part that is written twice.
+/// Everything that could be wrong — the configuration, the reload guard, the
+/// navigation policy — is written once below.
+struct ArticleWebView {
 
     let html: String
     let baseURL: URL?
     let onNavigate: (URL) -> Void
 
-    func makeNSView(context: Context) -> WKWebView {
+    fileprivate func makeWebView(coordinator: Coordinator) -> WKWebView {
         let configuration = WKWebViewConfiguration()
         configuration.defaultWebpagePreferences.allowsContentJavaScript = false
 
         let webView = WKWebView(frame: .zero, configuration: configuration)
-        webView.navigationDelegate = context.coordinator
-        webView.setValue(false, forKey: "drawsBackground")
+        webView.navigationDelegate = coordinator
         webView.allowsBackForwardNavigationGestures = false
+
+        // The reader draws its own background behind the document so that the
+        // page can be transparent and inherit the app's material.
+        #if os(macOS)
+        webView.setValue(false, forKey: "drawsBackground")
+        #else
+        webView.isOpaque = false
+        webView.backgroundColor = .clear
+        webView.scrollView.backgroundColor = .clear
+        #endif
+
         return webView
     }
 
-    func updateNSView(_ webView: WKWebView, context: Context) {
-        context.coordinator.onNavigate = onNavigate
+    fileprivate func update(_ webView: WKWebView, coordinator: Coordinator) {
+        coordinator.onNavigate = onNavigate
 
         // Reloading identical HTML would throw away the scroll position on
         // every unrelated state change.
-        guard context.coordinator.loadedHTML != html else { return }
-        context.coordinator.loadedHTML = html
+        guard coordinator.loadedHTML != html else { return }
+        coordinator.loadedHTML = html
         webView.loadHTMLString(html, baseURL: baseURL)
     }
 
@@ -73,3 +88,27 @@ struct ArticleWebView: NSViewRepresentable {
         }
     }
 }
+
+#if os(macOS)
+extension ArticleWebView: NSViewRepresentable {
+
+    func makeNSView(context: Context) -> WKWebView {
+        makeWebView(coordinator: context.coordinator)
+    }
+
+    func updateNSView(_ webView: WKWebView, context: Context) {
+        update(webView, coordinator: context.coordinator)
+    }
+}
+#else
+extension ArticleWebView: UIViewRepresentable {
+
+    func makeUIView(context: Context) -> WKWebView {
+        makeWebView(coordinator: context.coordinator)
+    }
+
+    func updateUIView(_ webView: WKWebView, context: Context) {
+        update(webView, coordinator: context.coordinator)
+    }
+}
+#endif

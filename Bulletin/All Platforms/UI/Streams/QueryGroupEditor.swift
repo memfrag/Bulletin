@@ -26,7 +26,14 @@ struct QueryGroupEditor: View {
                 Toggle(isOn: $group.isNegated) {
                     Text("Not", comment: "Negates a whole condition group")
                 }
+                #if os(macOS)
                 .toggleStyle(.checkbox)
+                #else
+                // iOS has no checkbox. A switch beside three other controls in one
+                // row would dominate it; a bordered toggle button is the same size
+                // as its neighbours and reads as on or off just as plainly.
+                .toggleStyle(.button)
+                #endif
 
                 Picker(selection: $group.mode) {
                     Text("all", comment: "Match all conditions").tag(QueryBuilderGroup.MatchMode.all)
@@ -56,7 +63,9 @@ struct QueryGroupEditor: View {
                 } label: {
                     Image(systemName: "plus")
                 }
+                #if os(macOS)
                 .menuStyle(.borderlessButton)
+                #endif
                 .fixedSize()
 
                 if let onDelete {

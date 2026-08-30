@@ -3,6 +3,9 @@
 //
 
 import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#endif
 
 /// One article in the list.
 ///
@@ -87,6 +90,16 @@ struct ArticleActions: View {
     /// How many feeds carried this same story. Zero when it is not a duplicate.
     var alsoInFeedCount: Int = 0
 
+    /// Puts the article's address on the pasteboard.
+    private func copy(_ url: URL) {
+        #if os(macOS)
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(url.absoluteString, forType: .string)
+        #else
+        UIPasteboard.general.url = url
+        #endif
+    }
+
     var body: some View {
         Button {
             library.toggleRead(article)
@@ -128,8 +141,7 @@ struct ArticleActions: View {
             }
 
             Button {
-                NSPasteboard.general.clearContents()
-                NSPasteboard.general.setString(url.absoluteString, forType: .string)
+                copy(url)
             } label: {
                 Text("Copy Link", comment: "Article action")
             }
