@@ -21,7 +21,7 @@ KEYCHAIN_PROFILE="notary"
 # Named in full: there is more than one "Developer ID Application" identity in
 # this keychain, and codesign refuses an ambiguous match.
 SIGNING_IDENTITY="Developer ID Application: Martin Johannesson (CQXRBQKG85)"
-SPARKLE_VERSION="2.9.0"
+SPARKLE_VERSION="2.10.1"
 GITHUB_REPO="memfrag/Bulletin"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
